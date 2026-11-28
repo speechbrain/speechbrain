@@ -712,6 +712,8 @@ def wer_details_by_speaker(details_by_utterance, utt2spk):
         if spk_dets["num_scored_sents"] > 0:
             spk_dets["WER"] = (
                 100.0 * spk_dets["num_edits"] / spk_dets["num_scored_tokens"]
+                if spk_dets["num_scored_tokens"] > 0
+                else 0.0
             )
             spk_dets["SER"] = (
                 100.0
