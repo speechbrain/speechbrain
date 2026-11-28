@@ -28,7 +28,12 @@ def _update_mem(inp_tokens, memory):
     Updated memory
     """
     if memory is None:
-        memory = torch.empty(inp_tokens.size(0), 0, device=inp_tokens.device)
+        memory = torch.empty(
+            inp_tokens.size(0),
+            0,
+            device=inp_tokens.device,
+            dtype=inp_tokens.dtype,
+        )
     return torch.cat([memory, inp_tokens.unsqueeze(1)], dim=-1)
 
 
