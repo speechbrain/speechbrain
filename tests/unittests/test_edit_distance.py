@@ -60,3 +60,15 @@ def test_count_ops():
     assert count_ops(table)["insertions"] == 0
     assert count_ops(table)["deletions"] == 0
     assert count_ops(table)["substitutions"] == 1
+
+
+def test_wer_details_by_speaker_empty_reference():
+    from speechbrain.utils.edit_distance import (
+        wer_details_by_speaker,
+        wer_details_by_utterance,
+    )
+
+    details = wer_details_by_utterance({"utt1": []}, {"utt1": []})
+    speaker_details = wer_details_by_speaker(details, {"utt1": "spk1"})[0]
+    assert speaker_details["WER"] == 0.0
+    assert speaker_details["SER"] == 0.0
