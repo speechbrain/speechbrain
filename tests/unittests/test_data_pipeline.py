@@ -221,6 +221,61 @@ def test_MIMO_pipeline():
     assert result["message"] == "hello-world, abc"
 
 
+@pytest.mark.parametrize(
+    ("processing_fails", "cleanup_fails", "error_type", "message"),
+    [
+        (True, False, ValueError, "Invalid text"),
+        (True, True, ValueError, "Invalid text"),
+        (False, True, RuntimeError, "Failed to close generator"),
+    ],
+)
+def test_data_pipeline_resets_generators_after_error(
+    processing_fails, cleanup_fails, error_type, message
+):
+    from speechbrain.utils.data_pipeline import DataPipeline, provides, takes
+
+    closed = []
+    other_closed = []
+
+    @takes("text")
+    @provides("normalized", "length")
+    def prepare_text(text):
+        try:
+            yield text.lower()
+            yield len(text)
+        finally:
+            closed.append(text)
+            if cleanup_fails and text == "BAD":
+                raise RuntimeError("Failed to close generator")
+
+    @takes("text")
+    @provides("original")
+    def preserve_text(text):
+        try:
+            yield text
+        finally:
+            other_closed.append(text)
+
+    @takes("normalized", "original")
+    @provides("checked")
+    def check_text(text, original):
+        if processing_fails and original == "BAD":
+            raise ValueError("Invalid text")
+        return text
+
+    pipeline = DataPipeline(
+        ["text"],
+        dynamic_items=[prepare_text, preserve_text, check_text],
+        output_keys=["checked"],
+    )
+    with pytest.raises(error_type, match=message):
+        pipeline({"text": "BAD"})
+
+    assert pipeline({"text": "GOOD"}) == {"checked": "good"}
+    assert closed == ["BAD", "GOOD"]
+    assert other_closed == ["BAD", "GOOD"]
+
+
 def test_cached_dynamic_item(tmp_path):
     """Test CachedDynamicItem basic functionality."""
 
