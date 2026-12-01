@@ -206,10 +206,11 @@ class GeneratorDynamicItem(DynamicItem):
         """Signals that this will not be called any more times on this pipeline
         call.
         """
-        if self.current_generator is not None:
-            self.current_generator.close()
+        generator = self.current_generator
         self.current_generator = None
         self.num_provided_items = 0
+        if generator is not None:
+            generator.close()
 
 
 class CachedDynamicItem(DynamicItem):
@@ -646,30 +647,44 @@ class DataPipeline:
             MSG += ", ".join(self.unaccounted_keys)
             raise RuntimeError(MSG)
         intermediate = {}
-        for node_id, edges, item in order:
-            if isinstance(item, StaticItem):
-                # Static item in data.
-                # Just check that key is found.
+        processing_failed = False
+        try:
+            for node_id, edges, item in order:
+                if isinstance(item, StaticItem):
+                    # Static item in data.
+                    # Just check that key is found.
+                    try:
+                        data[item.key]
+                        continue
+                    except KeyError:
+                        raise KeyError(f"Expected key {item.key} in data!")
+                # A dynamic item, which we should compute:
+                args = [
+                    data[argkey] if argkey in data else intermediate[argkey]
+                    for argkey in item.next_takes()
+                ]
+                # This needs to be called BEFORE the dynamic item is called.
+                provided_keys = item.next_provides()
+                values = item(*args)  # Call the DynamicItem to produce output
+                # If there is just one output value, wrap in a list so that
+                # it can be zipped as well:
+                if len(provided_keys) == 1:
+                    values = [values]
+                intermediate.update(zip(provided_keys, values))
+        except BaseException:
+            processing_failed = True
+            raise
+        finally:
+            reset_error = None
+            for dynamic_item in self.dynamic_items:
                 try:
-                    data[item.key]
-                    continue
-                except KeyError:
-                    raise KeyError(f"Expected key {item.key} in data!")
-            # A dynamic item, which we should compute:
-            args = [
-                data[argkey] if argkey in data else intermediate[argkey]
-                for argkey in item.next_takes()
-            ]
-            # This needs to be called BEFORE the dynamic item is called.
-            provided_keys = item.next_provides()
-            values = item(*args)  # Call the DynamicItem to produce output
-            # If there is just one output value, wrap in a list so that
-            # it can be zipped as well:
-            if len(provided_keys) == 1:
-                values = [values]
-            intermediate.update(zip(provided_keys, values))
-        for dynamic_item in self.dynamic_items:
-            dynamic_item.reset()
+                    dynamic_item.reset()
+                except BaseException as error:
+                    if reset_error is None:
+                        reset_error = error
+            # Keep the processing error if cleanup also failed.
+            if reset_error is not None and not processing_failed:
+                raise reset_error
         return {
             outkey: data[inkey] if inkey in data else intermediate[inkey]
             for outkey, inkey in output_mapping.items()
