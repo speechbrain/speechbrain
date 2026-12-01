@@ -26,22 +26,20 @@ To run a fine-tuning of "WavLM" with signal downsampled inputs (for faster train
 ```
 python train_with_wav2vec.py hparams/downsampled/train_hf_wavlm_signal_downsampling.yaml --downsampling_factor 2
 ```
-To train a model from scratch (without any pre-training), please firstly go to the Tokenizer folder to train a tokenizer:
+To train a CTC model from scratch, use one of the following commands from this directory. The training script trains a character-level SentencePiece tokenizer from the LibriSpeech transcripts.
 
-```
-cd ../../Tokenizer
-python train.py hparams/128_bpe.yaml
-```
-Then, go back to this directory. You can train a Branchformer CTC model with:
+Train a Branchformer CTC model:
 
+```bash
+python train.py hparams/branchformer_large.yaml --data_folder=/path/to/LibriSpeech
 ```
-python train.py hparams/train_branchformer.yaml
-```
-or a Conformer CTC model with:
 
+Or train a Conformer CTC model:
+
+```bash
+python train.py hparams/conformer_large.yaml --data_folder=/path/to/LibriSpeech
 ```
-python train.py hparams/train_conformer.yaml
-```
+
 # WFST-based CTC loss
 To fine-tune a wav2vec 2.0 model with the WFST-based CTC loss, you can use the `train_with_wav2vec_k2.py` script. This will create a `lang` directory inside your output folder, which will contain the files required to build a lexicon FST. The tokenization method used here is a very basic character-based tokenization (e.g. `hello -> h e l l o`).
 
