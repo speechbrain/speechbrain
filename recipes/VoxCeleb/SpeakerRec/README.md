@@ -34,7 +34,7 @@ Go to the voxceleb2 folder and run `unzip vox1_test_wav.zip`.
 6. Now everything is ready and you can run voxceleb2 experiments:
 - training embeddings:
 
-`python train_speaker_embeddings.py hparams/train_xvectors.yaml`
+`python train_speaker_embeddings.py hparams/train_x_vectors.yaml`
 
 Note: To prepare the voxceleb1 + voxceleb2 dataset you have to copy and unpack vox1_dev_wav.zip for the voxceleb1 dataset.
 
