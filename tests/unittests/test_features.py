@@ -54,6 +54,24 @@ def test_istft(device):
     assert torch.jit.trace(compute_istft, compute_stft(inp))
 
 
+def test_istft_normalized(device):
+    from speechbrain.processing.features import ISTFT, STFT
+
+    signal = torch.tensor([[1.0, -2.0, 3.0, -4.0]], device=device)
+    options = dict(
+        sample_rate=1000,
+        n_fft=4,
+        win_length=4,
+        hop_length=2,
+        normalized_stft=True,
+    )
+    compute_stft = STFT(**options).to(device)
+    compute_istft = ISTFT(**options).to(device)
+
+    reconstructed = compute_istft(compute_stft(signal), sig_length=4)
+    torch.testing.assert_close(reconstructed, signal)
+
+
 def test_filterbank(device):
     from speechbrain.processing.features import Filterbank
 
