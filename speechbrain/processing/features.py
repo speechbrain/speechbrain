@@ -326,6 +326,7 @@ class ISTFT(torch.nn.Module):
             win_length=self.win_length,
             window=self.window.to(x.device),
             center=self.center,
+            normalized=self.normalized_stft,
             onesided=self.onesided,
             length=sig_length,
         )
