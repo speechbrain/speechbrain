@@ -4,6 +4,22 @@ import torch
 import torch.nn
 
 
+def test_accuracy_counts_every_target_without_lengths(device):
+    from speechbrain.utils.Accuracy import Accuracy, AccuracyStats
+
+    for shape, count in [((2, 3), 6.0), ((2, 3, 2), 12.0)]:
+        targets = torch.zeros(shape, dtype=torch.long, device=device)
+        scores = torch.nn.functional.one_hot(targets, num_classes=2).float()
+        full_lengths = torch.ones(shape[0], device=device)
+
+        assert Accuracy(scores, targets, full_lengths) == (count, count)
+        assert Accuracy(scores, targets) == (count, count)
+
+        stats = AccuracyStats()
+        stats.append(scores, targets)
+        assert stats.summarize() == 1.0
+
+
 def test_metric_stats(device):
     from speechbrain.nnet.losses import l1_loss
     from speechbrain.utils.metric_stats import MetricStats

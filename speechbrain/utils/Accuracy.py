@@ -56,7 +56,7 @@ def Accuracy(log_probabilities, targets, length=None):
         denominator = torch.sum(mask)
     else:
         numerator = torch.sum(padded_pred == targets)
-        denominator = targets.shape[1]
+        denominator = targets.numel()
     return float(numerator), float(denominator)
 
 
