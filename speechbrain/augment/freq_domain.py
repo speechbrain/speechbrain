@@ -45,7 +45,7 @@ class SpectrogramDrop(torch.nn.Module):
                   the maximum and minimum values of the spectrogram.
         - 'cutcat': Masked values are replaced with chunks from other signals in the batch.
         - 'swap': Masked values are replaced with other chunks from the same sentence.
-        - 'random_selection': A random selection among the approaches above.
+        - 'random_selection': Randomly selects one of the above approaches for each batch.
     dim : int
         Corresponding dimension to mask. If dim=1, we apply time masking.
         If dim=2, we apply frequency masking.
@@ -172,16 +172,16 @@ class SpectrogramDrop(torch.nn.Module):
         mask = mask.any(dim=1)
         mask = mask.unsqueeze(2) if self.dim == 1 else mask.unsqueeze(1)
 
-        # Determine the value to replace the masked chunks (zero or mean of the spectrogram)
-        if self.replace == "random_selection":
-            self.replace = random.choice(self.replace_opts[:-1])
+        replacement = self.replace
+        if replacement == "random_selection":
+            replacement = random.choice(self.replace_opts[:-1])
 
-        if self.replace == "zeros":
+        if replacement == "zeros":
             spectrogram = spectrogram.masked_fill_(mask, 0.0)
-        elif self.replace == "mean":
+        elif replacement == "mean":
             mean = spectrogram.mean().detach()
             spectrogram = spectrogram.masked_fill_(mask, mean)
-        elif self.replace == "rand":
+        elif replacement == "rand":
             max_spectrogram = spectrogram.max().detach()
             min_spectrogram = spectrogram.min().detach()
             rand_spectrogram = torch.rand_like(spectrogram)
@@ -191,11 +191,11 @@ class SpectrogramDrop(torch.nn.Module):
             )
             mask = mask.float()
             spectrogram = (1 - mask) * spectrogram + mask * rand_spectrogram
-        elif self.replace == "cutcat":
+        elif replacement == "cutcat":
             rolled_spectrogram = torch.roll(spectrogram, shifts=1, dims=0)
             mask = mask.float()
             spectrogram = (1 - mask) * spectrogram + mask * rolled_spectrogram
-        elif self.replace == "swap":
+        elif replacement == "swap":
             shift = torch.randint(
                 low=1,
                 high=spectrogram.shape[1],

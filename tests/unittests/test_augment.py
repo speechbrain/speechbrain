@@ -336,6 +336,26 @@ def test_sign_flip():
     assert 0.405 < test_prob < 0.595
 
 
+def test_spectrogram_drop_selects_replacement_for_each_batch(monkeypatch):
+    from speechbrain.augment import freq_domain
+
+    choices = iter(("zeros", "mean"))
+    monkeypatch.setattr(
+        freq_domain.random, "choice", lambda options: next(choices)
+    )
+    drop = freq_domain.SpectrogramDrop(
+        drop_length_low=1,
+        drop_length_high=2,
+        drop_count_low=1,
+        drop_count_high=1,
+        replace="random_selection",
+    )
+    spectrogram = torch.ones(2, 4, 3)
+
+    assert torch.any(drop(spectrogram.clone()) == 0)
+    assert torch.equal(drop(spectrogram.clone()), spectrogram)
+
+
 def test_SpectrogramDrop():
     from speechbrain.augment.freq_domain import SpectrogramDrop
 
