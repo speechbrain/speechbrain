@@ -973,7 +973,7 @@ class CTCBaseSearcher(torch.nn.Module):
         # compute wav_lens and cast to numpy as it is faster
         if wav_lens is not None:
             wav_lens = log_probs.size(1) * wav_lens
-            wav_lens = wav_lens.cpu().numpy().astype(int)
+            wav_lens = wav_lens.round().long().cpu().numpy()
         else:
             wav_lens = [log_probs.size(1)] * log_probs.size(0)
 
