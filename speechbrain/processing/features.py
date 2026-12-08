@@ -1563,7 +1563,7 @@ def make_padding_mask(x, lengths=None, length_dim=1, eps=1e-6):
         If None, all positions are considered valid (i.e. mask is all `True`).
     length_dim : int, default 1
         The dimension for which the lengths indicate padded positions.
-    eps : float, default 1e-8
+    eps : float, default 1e-6
         A small constant to avoid floating point errors in computation of
         the padding mask.
 
