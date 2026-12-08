@@ -192,7 +192,9 @@ class G2PBrain(sb.Brain):
         word_emb = None
         # Use word embeddings (if applicable)
         if self.hparams.use_word_emb:
-            word_emb = self.modules.word_emb.batch_embeddings(batch.char)
+            word_emb = self.modules.word_emb.batch_embeddings(
+                batch.char, wordwise=True
+            )
             char_word_emb = expand_to_chars(
                 emb=word_emb,
                 seq=graphemes,

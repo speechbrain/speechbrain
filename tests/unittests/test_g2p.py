@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import pytest
 import torch
 from torch.nn import functional as F
 
@@ -84,3 +87,93 @@ def test_extract_hyps():
         ref_seq=phns, hyps=hyps, subsequence_phn_start=subsequence_phn_start
     )
     assert subsequence_hyps == ref_hyps
+
+
+@pytest.fixture
+def word_embeddings():
+    tokenizers = pytest.importorskip("tokenizers")
+    transformers = pytest.importorskip("transformers")
+    from speechbrain.integrations.huggingface.wordemb.transformer import (
+        TransformerWordEmbeddings,
+    )
+
+    tokens = [
+        "[PAD]",
+        "[UNK]",
+        "[CLS]",
+        "[SEP]",
+        "red",
+        ",",
+        "play",
+        "##ing",
+        "next",
+    ]
+    tokenizer = tokenizers.Tokenizer(
+        tokenizers.models.WordPiece(
+            dict(zip(tokens, range(len(tokens)))), unk_token="[UNK]"
+        )
+    )
+    tokenizer.normalizer = tokenizers.normalizers.BertNormalizer(lowercase=True)
+    tokenizer.pre_tokenizer = tokenizers.pre_tokenizers.BertPreTokenizer()
+    tokenizer.post_processor = tokenizers.processors.TemplateProcessing(
+        single="[CLS] $A [SEP]", special_tokens=[("[CLS]", 2), ("[SEP]", 3)]
+    )
+    tokenizer = transformers.PreTrainedTokenizerFast(
+        tokenizer_object=tokenizer, pad_token="[PAD]", unk_token="[UNK]"
+    )
+
+    class TokenIdModel(torch.nn.Module):
+        device = torch.device("cpu")
+
+        def forward(self, input_ids, **kwargs):
+            ids = input_ids.float()
+            return SimpleNamespace(
+                hidden_states=(torch.stack([ids, -ids], dim=-1),)
+            )
+
+    return TransformerWordEmbeddings(TokenIdModel(), tokenizer, layers=[0])
+
+
+@pytest.mark.parametrize(
+    "text", ["red next", "red, next", "red , next", "playing next"]
+)
+def test_word_emb_pipeline_alignment(word_embeddings, text):
+    from speechbrain.lobes.models.g2p.dataio import (
+        clean_pipeline,
+        word_emb_pipeline,
+    )
+
+    alphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    encoder = SimpleNamespace(lab2ind={c: i for i, c in enumerate(alphabet)})
+    graphemes = clean_pipeline(text, alphabet)
+    seq = torch.tensor([encoder.lab2ind[c] for c in graphemes])
+    expanded = word_emb_pipeline(
+        text, seq, torch.tensor(1.0), encoder, lambda: word_embeddings, True
+    )
+    torch.testing.assert_close(
+        expanded[-4:], torch.tensor([[8.0, -8.0]]).expand(4, 2)
+    )
+    assert torch.count_nonzero(expanded[seq == 0]) == 0
+
+
+def test_word_embeddings_padded_batch(word_embeddings):
+    from speechbrain.integrations.huggingface.wordemb.util import (
+        expand_to_chars,
+    )
+
+    sentences = ["red, next", "playing next", "red"]
+    embeddings = word_embeddings.batch_embeddings(sentences, wordwise=True)
+    # Two positions in each word, a space, then padding for the shortest row.
+    seq = torch.tensor([[1, 1, 0, 1, 1], [1, 1, 0, 1, 1], [1, 1, 1, 1, 1]])
+    char_emb = expand_to_chars(
+        embeddings, seq, torch.tensor([1.0, 1.0, 0.4]), 0
+    )
+    expected = torch.tensor(
+        [[4, 4, 0, 8, 8], [6, 6, 0, 8, 8], [4, 4, 0, 0, 0]]
+    ).float()
+    torch.testing.assert_close(
+        char_emb, torch.stack([expected, -expected], dim=-1)
+    )
+
+    tokens = word_embeddings.batch_embeddings(sentences)
+    assert tokens[:2, :, 0].tolist() == [[4, 5, 8], [6, 7, 8]]

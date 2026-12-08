@@ -177,7 +177,9 @@ class G2PEvaluator:
         char_word_emb = None
         if self.hparams.use_word_emb:
             grapheme_encoded_data, grapheme_lens = grapheme_encoded
-            word_emb = self.modules.word_emb.batch_embeddings(char)
+            word_emb = self.modules.word_emb.batch_embeddings(
+                char, wordwise=True
+            )
             char_word_emb = expand_to_chars(
                 emb=word_emb,
                 seq=grapheme_encoded_data,

@@ -199,7 +199,7 @@ class TransformerWordEmbeddings(nn.Module):
         states = torch.stack(output.hidden_states)
         return self._get_hidden_states(states, token_ids_word)
 
-    def batch_embeddings(self, sentences):
+    def batch_embeddings(self, sentences, *, wordwise=False):
         """Returns embeddings for a collection of sentences
 
         Arguments
@@ -207,6 +207,9 @@ class TransformerWordEmbeddings(nn.Module):
         sentences: List[str]
             a list of strings corresponding to a batch of
             sentences
+        wordwise: bool
+            Return the first subtoken of each space-delimited word. By default,
+            return token-level embeddings with the outer two positions removed.
 
         Returns
         -------
@@ -216,15 +219,36 @@ class TransformerWordEmbeddings(nn.Module):
             W - the word dimension
             E - the embedding dimension
         """
-        encoded = self.tokenizer.batch_encode_plus(
-            sentences, padding=True, return_tensors="pt"
+        if wordwise:
+            sentences = [sentence.split(" ") for sentence in sentences]
+        encoded = self.tokenizer(
+            sentences,
+            is_split_into_words=wordwise,
+            padding=True,
+            return_tensors="pt",
         )
 
         with torch.no_grad():
             output = self.model(**self._to_device(encoded))
 
-        states = torch.stack(output.hidden_states)
-        return self._get_hidden_states(states)
+        states = torch.stack(output.hidden_states)[self.layers].sum(0)
+        if not wordwise:
+            return states[:, 1:-1, :]
+
+        embeddings = states.new_zeros(
+            len(sentences), max(map(len, sentences)), states.size(-1)
+        )
+        for row in range(len(sentences)):
+            word_ids = encoded.word_ids(batch_index=row)
+            first_tokens = [
+                pos
+                for pos, word in enumerate(word_ids)
+                if word is not None and (pos == 0 or word != word_ids[pos - 1])
+            ]
+            embeddings[row, [word_ids[pos] for pos in first_tokens]] = states[
+                row, first_tokens
+            ]
+        return embeddings
 
     def _to_device(self, encoded):
         return {
