@@ -676,10 +676,11 @@ def word_emb_pipeline(
     char_word_emb = None
 
     if use_word_emb:
-        raw_word_emb = word_emb().embeddings(txt)
+        text = clean_pipeline(txt, grapheme_encoder.lab2ind)
+        raw_word_emb = word_emb().batch_embeddings([text], wordwise=True)
         word_separator_idx = grapheme_encoder.lab2ind[" "]
         char_word_emb = expand_to_chars(
-            emb=raw_word_emb.unsqueeze(0),
+            emb=raw_word_emb,
             seq=grapheme_encoded.unsqueeze(0),
             seq_len=grapheme_encoded_len.unsqueeze(0),
             word_separator=word_separator_idx,
