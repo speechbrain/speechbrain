@@ -60,3 +60,40 @@ def test_count_ops():
     assert count_ops(table)["insertions"] == 0
     assert count_ops(table)["deletions"] == 0
     assert count_ops(table)["substitutions"] == 1
+
+
+def test_wer_summary_no_scored_sentences():
+    from speechbrain.utils.edit_distance import (
+        wer_details_by_utterance,
+        wer_summary,
+    )
+
+    # No utterances at all.
+    summary = wer_summary([])
+    assert summary["num_scored_sents"] == 0
+    assert summary["SER"] == 0.0
+
+    # Every hypothesis absent in "present" mode: nothing is scored.
+    details = wer_details_by_utterance(
+        {"utt1": ["a", "b"]}, {}, scoring_mode="present"
+    )
+    summary = wer_summary(details)
+    assert summary["num_scored_sents"] == 0
+    assert summary["num_absent_sents"] == 1
+    assert summary["SER"] == 0.0
+
+
+def test_wer_details_by_speaker_empty_references():
+    from speechbrain.utils.edit_distance import (
+        wer_details_by_speaker,
+        wer_details_by_utterance,
+    )
+
+    details = wer_details_by_utterance({"utt1": []}, {"utt1": ["a"]})
+    by_speaker = wer_details_by_speaker(details, {"utt1": "spk1"})
+    assert len(by_speaker) == 1
+    assert by_speaker[0]["num_scored_sents"] == 1
+    assert by_speaker[0]["num_scored_tokens"] == 0
+    # WER is undefined without reference tokens; SER is still reported.
+    assert by_speaker[0]["WER"] is None
+    assert by_speaker[0]["SER"] == 100.0
