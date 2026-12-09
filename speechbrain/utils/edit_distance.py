@@ -616,9 +616,13 @@ def wer_summary(details_by_utterance):
         WER = 100.0 * num_edits / num_scored_tokens
     else:
         WER = 0.0
+    if num_scored_sents != 0:
+        SER = 100.0 * num_erroneous_sents / num_scored_sents
+    else:
+        SER = 0.0
     wer_details = {
         "WER": WER,
-        "SER": 100.0 * num_erroneous_sents / num_scored_sents,
+        "SER": SER,
         "num_edits": num_edits,
         "num_scored_tokens": num_scored_tokens,
         "num_erroneous_sents": num_erroneous_sents,
@@ -710,9 +714,15 @@ def wer_details_by_speaker(details_by_utterance, utt2spk):
     for speaker, spk_dets in details_by_speaker.items():
         spk_dets["speaker"] = speaker
         if spk_dets["num_scored_sents"] > 0:
-            spk_dets["WER"] = (
-                100.0 * spk_dets["num_edits"] / spk_dets["num_scored_tokens"]
-            )
+            if spk_dets["num_scored_tokens"] > 0:
+                spk_dets["WER"] = (
+                    100.0
+                    * spk_dets["num_edits"]
+                    / spk_dets["num_scored_tokens"]
+                )
+            else:
+                # No reference tokens: WER is undefined.
+                spk_dets["WER"] = None
             spk_dets["SER"] = (
                 100.0
                 * spk_dets["num_erroneous_sents"]
