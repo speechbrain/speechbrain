@@ -328,6 +328,10 @@ class VAD(Pretrained):
             (e.g, [1.0, 1.5, 5,.0 6.0] means that we have two speech segment;
              one from 1.0 to 1.5 seconds and another from 5.0 to 6.0 seconds).
         """
+        # Boolean addition acts like OR, but two active frames must sum to 2.
+        if prob_th.dtype == torch.bool:
+            prob_th = prob_th.int()
+
         # Shifting frame-levels binary decision by 1
         # This allows detecting changes in speech/non-speech activities
         prob_th_shifted = torch.roll(prob_th, dims=1, shifts=1)
