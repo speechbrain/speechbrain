@@ -26,6 +26,13 @@ from speechbrain.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _whisper_normalizer(tokenizer):
+    """Return the Whisper English text normalizer for this tokenizer version."""
+    if hasattr(tokenizer, "normalize"):
+        return tokenizer.normalize
+    return tokenizer._normalize
+
+
 # Define training procedure
 class ASR(sb.Brain):
     def compute_forward(self, batch, stage):
@@ -99,19 +106,13 @@ class ASR(sb.Brain):
                 target_words, skip_special_tokens=True
             )
 
-            if hasattr(self.hparams, "normalized_transcripts"):
-                predicted_words = [
-                    self.tokenizer.normalize(text).split(" ")
-                    for text in predicted_words
-                ]
+            if getattr(self.hparams, "normalized_transcripts", False):
+                normalize = _whisper_normalizer(self.tokenizer)
+                predicted_words = [normalize(text) for text in predicted_words]
+                target_words = [normalize(text) for text in target_words]
 
-                target_words = [
-                    self.tokenizer.normalize(text).split(" ")
-                    for text in target_words
-                ]
-            else:
-                predicted_words = [text.split(" ") for text in predicted_words]
-                target_words = [text.split(" ") for text in target_words]
+            predicted_words = [text.split(" ") for text in predicted_words]
+            target_words = [text.split(" ") for text in target_words]
 
             self.wer_metric.append(ids, predicted_words, target_words)
             self.cer_metric.append(ids, predicted_words, target_words)
@@ -224,13 +225,19 @@ def dataio_prepare(hparams, tokenizer):
     sb.dataio.dataset.add_dynamic_item(datasets, audio_pipeline)
 
     # 3. Define text pipeline:
+    normalize = (
+        _whisper_normalizer(tokenizer)
+        if hparams.get("normalized_transcripts", False)
+        else None
+    )
+
     @sb.utils.data_pipeline.takes("wrd")
     @sb.utils.data_pipeline.provides(
         "wrd", "tokens_list", "tokens_bos", "tokens_eos", "tokens"
     )
     def text_pipeline(wrd):
-        if hasattr(hparams, "normalized_transcripts"):
-            wrd = tokenizer.normalize(wrd)
+        if normalize is not None:
+            wrd = normalize(wrd)
         yield wrd
         tokens_list = tokenizer.encode(wrd, add_special_tokens=False)
         yield tokens_list
