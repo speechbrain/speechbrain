@@ -98,8 +98,8 @@ class SpeakerRecognition(EncoderClassifier):
         score = self.similarity(emb1, emb2)
         return score, score > threshold
 
-    def verify_files(self, path_x, path_y, **kwargs):
-        """Speaker verification with cosine distance
+    def verify_files(self, path_x, path_y, threshold=0.25, **kwargs):
+        """Speaker verification with cosine similarity.
 
         Returns the score and the decision (0 different speakers,
         1 same speakers).
@@ -110,6 +110,9 @@ class SpeakerRecognition(EncoderClassifier):
             Path to file x
         path_y : str
             Path to file y
+        threshold : float
+            Predict the same speaker when the cosine similarity is greater
+            than this value.
         **kwargs : dict
             Arguments to ``load_audio``
 
@@ -117,7 +120,7 @@ class SpeakerRecognition(EncoderClassifier):
         -------
         score
             The score associated to the binary verification output
-            (cosine distance).
+            (cosine similarity).
         prediction
             The prediction is 1 if the two signals in input are from the same
             speaker and 0 otherwise.
@@ -128,6 +131,8 @@ class SpeakerRecognition(EncoderClassifier):
         batch_x = waveform_x.unsqueeze(0)
         batch_y = waveform_y.unsqueeze(0)
         # Verify:
-        score, decision = self.verify_batch(batch_x, batch_y)
+        score, decision = self.verify_batch(
+            batch_x, batch_y, threshold=threshold
+        )
         # Squeeze:
         return score[0], decision[0]
