@@ -614,7 +614,7 @@ def split_path(path):
 
     Arguments
     ---------
-    path : str or FetchSource
+    path : str or os.PathLike or FetchSource
 
     Returns
     -------
@@ -624,20 +624,23 @@ def split_path(path):
         Filename
     """
 
-    def split(src):
-        """Core function to split path."""
-        if "/" in src:
-            return src.rsplit("/", maxsplit=1)
-        else:
-            # Interpret as path to file in current directory.
-            return "./", src
-
+    fetch_from = None
     if isinstance(path, sb.utils.fetching.FetchSource):
-        fetch_from, fetch_path = path
-        source, filename = split(fetch_path)
-        return sb.utils.fetching.FetchSource(fetch_from, source), filename
+        fetch_from, path = path
+
+    path = os.fspath(path)
+    if fetch_from in (
+        sb.utils.fetching.FetchFrom.URI,
+        sb.utils.fetching.FetchFrom.HUGGING_FACE,
+    ) or (fetch_from is None and path.startswith(("http://", "https://"))):
+        source, _, filename = path.rpartition("/")
     else:
-        return split(path)
+        source, filename = os.path.split(path)
+
+    source = source or "./"
+    if fetch_from is not None:
+        source = sb.utils.fetching.FetchSource(fetch_from, source)
+    return source, filename
 
 
 def scalarize(value):
