@@ -294,7 +294,7 @@ def recursive_update(d, u, must_match=False):
     # e.g. d = {"a":1}, u = {"a": {"b": 2 }}
     for k, v in u.items():
         if isinstance(v, collections.abc.Mapping) and k in d:
-            recursive_update(d.get(k, {}), v)
+            recursive_update(d.get(k, {}), v, must_match=must_match)
         elif must_match and k not in d:
             raise KeyError(
                 f"Override '{k}' not found in: {[key for key in d.keys()]}"
