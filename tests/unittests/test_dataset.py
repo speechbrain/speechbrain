@@ -88,3 +88,66 @@ def test_filtered_sorted_dynamic_item_dataset():
         key_max_value={"foo": 1}, sort_key="foo", reverse=True
     )
     assert subset[0]["id"] == "utt2"
+
+
+def test_extended_csv_dataset_sorting(tmp_path):
+    import pytest
+
+    from speechbrain.dataio.legacy import ExtendedCSVDataset
+
+    csv_path = tmp_path / "data.csv"
+    csv_path.write_text(
+        "ID,duration,text,text_format,text_opts\n"
+        "utt_mid,2.0,mid,string,\n"
+        "utt_long,5.0,long,string,\n"
+        "utt_short,1.0,short,string,\n",
+        encoding="utf-8",
+    )
+
+    default = ExtendedCSVDataset(csv_path, output_keys=["id"])
+    assert [item["id"] for item in default] == [
+        "utt_mid",
+        "utt_long",
+        "utt_short",
+    ]
+
+    original = ExtendedCSVDataset(
+        csv_path, sorting="original", output_keys=["id"]
+    )
+    assert [item["id"] for item in original] == [
+        "utt_mid",
+        "utt_long",
+        "utt_short",
+    ]
+
+    original_filtered = ExtendedCSVDataset(
+        csv_path,
+        sorting="original",
+        min_duration=1.5,
+        output_keys=["id"],
+    )
+    assert [item["id"] for item in original_filtered] == [
+        "utt_mid",
+        "utt_long",
+    ]
+
+    ascending = ExtendedCSVDataset(
+        csv_path, sorting="ascending", output_keys=["id"]
+    )
+    assert [item["id"] for item in ascending] == [
+        "utt_short",
+        "utt_mid",
+        "utt_long",
+    ]
+
+    descending = ExtendedCSVDataset(
+        csv_path, sorting="descending", output_keys=["id"]
+    )
+    assert [item["id"] for item in descending] == [
+        "utt_long",
+        "utt_mid",
+        "utt_short",
+    ]
+
+    with pytest.raises(ValueError, match="doesn't support random sorting"):
+        ExtendedCSVDataset(csv_path, sorting="random", output_keys=["id"])
