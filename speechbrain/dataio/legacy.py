@@ -97,7 +97,7 @@ class ExtendedCSVDataset(DynamicItemDataset):
         # Handle filtering, sorting:
         reverse = False
         sort_key = None
-        if sorting == "ascending" or "descending":
+        if sorting in ("ascending", "descending"):
             sort_key = "duration"
         if sorting == "descending":
             reverse = True
