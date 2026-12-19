@@ -214,6 +214,7 @@ class S2SGreedySearcher(S2SBaseSearcher):
             enc_states.new_zeros(batch_size).fill_(self.bos_index).long()
         )
 
+        predictions_lst = []
         log_probs_lst = []
         min_decode_steps = int(enc_states.shape[1] * self.min_decode_ratio)
         max_decode_steps = int(enc_states.shape[1] * self.max_decode_ratio)
@@ -252,16 +253,16 @@ class S2SGreedySearcher(S2SBaseSearcher):
             has_ended = has_ended | (inp_tokens == self.eos_index)
             log_probs[has_ended] = -torch.inf
             inp_tokens[has_ended] = self.eos_index
+            predictions_lst.append(inp_tokens)
 
             if has_ended.all() or self._check_end_condition(memory):
                 break
 
         log_probs = torch.stack(log_probs_lst, dim=1)
 
-        scores, predictions = log_probs.max(dim=-1)
-        mask = scores == -torch.inf
-        scores[mask] = 0
-        predictions[mask] = self.eos_index
+        predictions = torch.stack(predictions_lst, dim=1)
+        scores = log_probs.gather(-1, predictions.unsqueeze(-1)).squeeze(-1)
+        scores[predictions == self.eos_index] = 0
 
         (
             top_hyps,
