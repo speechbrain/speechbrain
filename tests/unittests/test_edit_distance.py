@@ -26,6 +26,37 @@ def test_accumulatable_wer_stats():
     assert math.isnan(stats["WER"])
 
 
+def test_wer_summary_empty_references():
+    import math
+
+    from speechbrain.utils.edit_distance import wer_summary
+
+    def utterance(num_ref_tokens, insertions):
+        return {
+            "scored": True,
+            "hyp_absent": False,
+            "num_ref_tokens": num_ref_tokens,
+            "insertions": insertions,
+            "deletions": 0,
+            "substitutions": 0,
+            "num_edits": insertions,
+        }
+
+    # Insertions against empty references must not read as a perfect score.
+    summary = wer_summary([utterance(0, 1), utterance(0, 2)])
+    assert summary["num_edits"] == 3
+    assert summary["num_scored_tokens"] == 0
+    assert math.isnan(summary["WER"])
+
+    # Empty references with empty hypotheses are also undefined.
+    summary = wer_summary([utterance(0, 0)])
+    assert math.isnan(summary["WER"])
+
+    # A mixed set keeps the existing denominator behaviour.
+    summary = wer_summary([utterance(0, 5), utterance(10, 0)])
+    assert summary["WER"] == 50.0
+
+
 def test_op_table():
     from speechbrain.utils.edit_distance import EDIT_SYMBOLS, op_table
 
