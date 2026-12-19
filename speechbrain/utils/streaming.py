@@ -51,7 +51,7 @@ def split_fixed_chunks(x, chunk_size, dim=-1):
     """
     num_chunks = math.ceil(x.size(dim) / chunk_size)
     split_at_indices = [(i + 1) * chunk_size for i in range(num_chunks - 1)]
-    return torch.tensor_split(x, split_at_indices, dim=1)
+    return torch.tensor_split(x, split_at_indices, dim=dim)
 
 
 def split_wav_lens(chunk_lens, wav_lens):
