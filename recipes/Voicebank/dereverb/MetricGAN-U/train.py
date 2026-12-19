@@ -331,7 +331,7 @@ class MetricGanBrain(sb.Brain):
 
         if len(new_ids) == 0:
             pass
-        elif self.hparams.target_metric == "srmr" or "dnsmos":
+        elif self.hparams.target_metric in ("srmr", "dnsmos"):
             self.target_metric.append(
                 ids=[batch_id[i] for i in new_ids],
                 predict=deg_wav[new_ids].detach(),
