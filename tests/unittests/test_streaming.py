@@ -45,3 +45,38 @@ def test_streaming_feature_wrapper(device):
     # [4, 6, 8]
     # which preserves the filter properties as expected, and the chunk size we
     # requested.
+
+
+def test_split_fixed_chunks_respects_dim(device):
+    from speechbrain.utils.streaming import split_fixed_chunks
+
+    # 1D tensor with default dim=-1
+    x_1d = torch.arange(10, device=device)
+    chunks_1d = split_fixed_chunks(x_1d, chunk_size=4)
+    assert [c.shape for c in chunks_1d] == [
+        torch.Size([4]),
+        torch.Size([4]),
+        torch.Size([2]),
+    ]
+    assert torch.equal(torch.cat(chunks_1d, dim=-1), x_1d)
+
+    # 2D tensor with dim=0
+    x_2d = torch.arange(15, device=device).reshape(5, 3)
+    chunks_2d = split_fixed_chunks(x_2d, chunk_size=2, dim=0)
+    assert [c.shape for c in chunks_2d] == [
+        torch.Size([2, 3]),
+        torch.Size([2, 3]),
+        torch.Size([1, 3]),
+    ]
+    assert torch.equal(torch.cat(chunks_2d, dim=0), x_2d)
+
+    # 3D tensor with dim=-1 and dim=2
+    x_3d = torch.arange(2 * 10 * 7, device=device).reshape(2, 10, 7)
+    for dim in (-1, 2):
+        chunks_3d = split_fixed_chunks(x_3d, chunk_size=3, dim=dim)
+        assert [c.shape for c in chunks_3d] == [
+            torch.Size([2, 10, 3]),
+            torch.Size([2, 10, 3]),
+            torch.Size([2, 10, 1]),
+        ]
+        assert torch.equal(torch.cat(chunks_3d, dim=dim), x_3d)
