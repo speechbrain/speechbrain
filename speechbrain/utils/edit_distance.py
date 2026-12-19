@@ -615,7 +615,9 @@ def wer_summary(details_by_utterance):
     if num_scored_tokens != 0:
         WER = 100.0 * num_edits / num_scored_tokens
     else:
-        WER = 0.0
+        # No reference tokens were scored, so WER is undefined rather
+        # than a perfect score. This matches accumulatable_wer_stats.
+        WER = float("nan")
     wer_details = {
         "WER": WER,
         "SER": 100.0 * num_erroneous_sents / num_scored_sents,
