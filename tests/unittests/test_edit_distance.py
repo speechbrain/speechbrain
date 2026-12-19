@@ -26,6 +26,21 @@ def test_accumulatable_wer_stats():
     assert math.isnan(stats["WER"])
 
 
+def test_wer_details_by_speaker_counts_references():
+    from speechbrain.utils.edit_distance import (
+        wer_details_by_speaker,
+        wer_details_by_utterance,
+    )
+
+    refs = {"u1": ["one"], "u2": ["two"], "u3": ["three"]}
+    hyps = {"u1": ["one"], "u3": ["three"]}
+    speakers = {"u1": "A", "u2": "A", "u3": "B"}
+    details = wer_details_by_utterance(refs, hyps, scoring_mode="present")
+    stats = wer_details_by_speaker(details, speakers)
+    counts = {row["speaker"]: row["num_ref_sents"] for row in stats}
+    assert counts == {"A": 2, "B": 1}
+
+
 def test_op_table():
     from speechbrain.utils.edit_distance import EDIT_SYMBOLS, op_table
 

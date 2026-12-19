@@ -686,7 +686,7 @@ def wer_details_by_speaker(details_by_utterance, utt2spk):
                 }
             ),
         )
-        utt_stats = collections.Counter()
+        utt_stats = collections.Counter(num_ref_sents=1)
         if dets["hyp_absent"]:
             utt_stats.update({"num_absent_sents": 1})
         if dets["scored"]:
