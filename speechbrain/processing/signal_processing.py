@@ -46,6 +46,10 @@ def compute_amplitude(waveforms, lengths=None, amp_type="avg", scale="linear"):
     if len(waveforms.shape) == 1:
         waveforms = waveforms.unsqueeze(0)
 
+    if isinstance(lengths, torch.Tensor):
+        # Accept [batch] (as documented), [batch, 1] and 0-d lengths.
+        lengths = lengths.reshape(-1, 1)
+
     assert amp_type in ["avg", "rms", "peak"]
     assert scale in ["linear", "dB"]
 
