@@ -150,3 +150,68 @@ def test_adapted_model_all_conv(device):
     ]
     assert trainable, "The adapters should be trainable"
     assert all("adapter" in name for name in trainable)
+
+
+def test_houlsby_adapter_freezes_pretrained_linear(device):
+    from speechbrain.nnet.adapters import HoulsbyAdapterLinear
+
+    base = nn.Linear(16, 16).to(device)
+    adapter = HoulsbyAdapterLinear(base, projection_size=4)
+
+    assert not adapter.pretrained_linear.weight.requires_grad
+    assert not adapter.pretrained_linear.bias.requires_grad
+    assert adapter.adapter_down_proj.weight.requires_grad
+    assert adapter.adapter_up_proj.weight.requires_grad
+
+    x = torch.rand(2, 5, 16, device=device)
+    adapter(x).sum().backward()
+
+    assert adapter.pretrained_linear.weight.grad is None
+    assert adapter.pretrained_linear.bias.grad is None
+    assert adapter.adapter_down_proj.weight.grad is not None
+    assert adapter.adapter_up_proj.weight.grad is not None
+
+
+@pytest.mark.parametrize("dtype", [torch.float64, torch.bfloat16])
+def test_houlsby_adapter_preserves_dtype(device, dtype):
+    from speechbrain.nnet.adapters import HoulsbyAdapterLinear
+
+    base = nn.Linear(16, 16, device=device, dtype=dtype)
+    adapter = HoulsbyAdapterLinear(base, projection_size=4)
+    x = torch.rand(2, 5, 16, device=device, dtype=dtype)
+    out = adapter(x)
+
+    assert adapter.adapter_down_proj.weight.dtype == dtype
+    assert adapter.adapter_up_proj.weight.dtype == dtype
+    assert out.dtype == dtype
+    assert out.shape == x.shape
+
+
+@pytest.mark.parametrize("dtype", [torch.float64, torch.bfloat16])
+def test_lora_linear_preserves_dtype(device, dtype):
+    from speechbrain.nnet.adapters import LoRA
+
+    base = nn.Linear(16, 24, device=device, dtype=dtype)
+    adapter = LoRA(base, rank=4)
+    x = torch.rand(2, 5, 16, device=device, dtype=dtype)
+    out = adapter(x)
+
+    assert adapter.adapter_down_proj.weight.dtype == dtype
+    assert adapter.adapter_up_proj.weight.dtype == dtype
+    assert out.dtype == dtype
+    assert torch.allclose(out, base(x))
+
+
+@pytest.mark.parametrize("dtype", [torch.float64, torch.bfloat16])
+def test_lora_conv_preserves_dtype(device, dtype):
+    from speechbrain.nnet.adapters import LoRA
+
+    base = nn.Conv1d(4, 8, kernel_size=3, device=device, dtype=dtype)
+    adapter = LoRA(base, rank=2)
+    x = torch.rand(2, 4, 20, device=device, dtype=dtype)
+    out = adapter(x)
+
+    assert adapter.adapter_down_proj.weight.dtype == dtype
+    assert adapter.adapter_up_proj.weight.dtype == dtype
+    assert out.dtype == dtype
+    assert torch.allclose(out, base(x))
