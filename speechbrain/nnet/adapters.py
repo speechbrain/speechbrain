@@ -285,14 +285,23 @@ class HoulsbyAdapterLinear(nn.Module):
 
         output_size = target_linear.weight.data.shape[0]
         device = target_linear.weight.device
+        dtype = target_linear.weight.dtype
 
         self.pretrained_linear = target_linear
-        self.pretrained_linear.requires_grad = False
+        self.pretrained_linear.requires_grad_(False)
         self.adapter_down_proj = nn.Linear(
-            output_size, projection_size, bias=bias, device=device
+            output_size,
+            projection_size,
+            bias=bias,
+            device=device,
+            dtype=dtype,
         )
         self.adapter_up_proj = nn.Linear(
-            projection_size, output_size, bias=bias, device=device
+            projection_size,
+            output_size,
+            bias=bias,
+            device=device,
+            dtype=dtype,
         )
         self.activation = activation()
 
@@ -363,6 +372,7 @@ class LoRA(nn.Module):
         for param in self.pretrained_module.parameters():
             param.requires_grad = False
         device = target_module.weight.device
+        dtype = target_module.weight.dtype
 
         if isinstance(target_module, (nn.Conv1d, nn.Conv2d, nn.Conv3d)):
             if target_module.groups != 1:
@@ -385,6 +395,7 @@ class LoRA(nn.Module):
                 padding_mode=target_module.padding_mode,
                 bias=False,
                 device=device,
+                dtype=dtype,
             )
             self.adapter_up_proj = conv_cls(
                 rank,
@@ -392,16 +403,17 @@ class LoRA(nn.Module):
                 kernel_size=1,
                 bias=False,
                 device=device,
+                dtype=dtype,
             )
         else:
             input_size = target_module.weight.data.shape[1]
             output_size = target_module.weight.data.shape[0]
 
             self.adapter_down_proj = nn.Linear(
-                input_size, rank, bias=False, device=device
+                input_size, rank, bias=False, device=device, dtype=dtype
             )
             self.adapter_up_proj = nn.Linear(
-                rank, output_size, bias=False, device=device
+                rank, output_size, bias=False, device=device, dtype=dtype
             )
 
         self.adapter_up_proj.weight.data.fill_(0.0)
