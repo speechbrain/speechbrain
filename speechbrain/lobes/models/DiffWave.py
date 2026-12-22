@@ -43,10 +43,9 @@ Linear = linear.Linear
 ConvTranspose2d = nn.ConvTranspose2d
 
 
-@torch.jit.script
 def silu(x):
     """sigmoid linear unit activation function"""
-    return x * torch.sigmoid(x)
+    return torch.nn.functional.silu(x)
 
 
 def diffwave_mel_spectrogram(

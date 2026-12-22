@@ -185,8 +185,6 @@ def download(
     return local_path
 
 
-# Scripting this brings model speed up 1.4x
-@torch.jit.script
 def snake(x, alpha):
     """
     Applies the 'snake' activation function on the input tensor.
@@ -211,6 +209,11 @@ def snake(x, alpha):
     x = x + (alpha + 1e-9).reciprocal() * torch.sin(alpha * x).pow(2)
     x = x.reshape(shape)
     return x
+
+
+# Scripting this brings model speed up 1.4x. PyTorch 2.16 removed TorchScript.
+if hasattr(torch.jit, "script"):
+    snake = torch.jit.script(snake)
 
 
 class VectorQuantize(nn.Module):

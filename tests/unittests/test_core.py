@@ -82,3 +82,18 @@ def test_brain(device):
     end_output = brain.compute_forward(inputs, Stage.VALID)
     end_loss = brain.compute_objectives(end_output, targets, Stage.VALID)
     assert end_loss < start_loss
+
+
+def test_jit_without_torchscript(monkeypatch):
+    import pytest
+    import torch
+
+    from speechbrain.core import Brain
+
+    monkeypatch.delattr(torch.jit, "script", raising=False)
+    brain = Brain(
+        {"model": torch.nn.Linear(2, 2)},
+        run_opts={"device": "cpu", "jit": True},
+    )
+    with pytest.raises(ValueError, match="no longer supports TorchScript"):
+        brain._compile()
