@@ -1002,7 +1002,6 @@ class ClassificationStats(MetricStats):
     def __init__(self):
         super()
         self.clear()
-        self.summary = None
 
     def append(self, ids, predictions, targets, categories=None):
         """
@@ -1023,6 +1022,7 @@ class ClassificationStats(MetricStats):
             samples. If available, the categories will
             be combined with targets
         """
+        self.summary = None
         self.ids.extend(ids)
         self.predictions.extend(predictions)
         self.targets.extend(targets)
@@ -1166,6 +1166,7 @@ class ClassificationStats(MetricStats):
         self.predictions = []
         self.targets = []
         self.categories = []
+        self.summary = None
 
     def write_stats(self, filestream):
         """Outputs the stats to the specified filestream in a human-readable format
