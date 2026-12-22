@@ -159,8 +159,14 @@ class EpochCounterWithStopper(EpochCounter):
             The metric used to make a stopping decision.
         """
         if self.current > self.limit_warmup:
+            # The margin has to make the best score harder to beat, whatever the
+            # direction and the sign of the metric.
+            if self.sign * self.best_score >= 0:
+                margin = 1 - self.min_delta
+            else:
+                margin = 1 + self.min_delta
             if self.sign * current_metric < self.sign * (
-                (1 - self.min_delta) * self.best_score
+                margin * self.best_score
             ):
                 self.best_limit = self.current
                 self.best_score = current_metric
