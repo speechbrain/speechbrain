@@ -271,3 +271,40 @@ Target: C
   -> B: 1 / 1 (100.00%)
 """
     assert report == ref_report
+
+
+def test_classification_stats_report_after_append():
+    from io import StringIO
+
+    from speechbrain.utils.metric_stats import ClassificationStats
+
+    stats = ClassificationStats()
+    stats.append(ids=["1"], predictions=["M EY K"], targets=["M EY K"])
+
+    initial = StringIO()
+    stats.write_stats(initial)
+    assert "Overall Accuracy: 100%" in initial.getvalue()
+
+    stats.append(ids=["2"], predictions=["B AE D"], targets=["M EY K"])
+    updated = StringIO()
+    stats.write_stats(updated)
+    assert "Overall Accuracy: 50%" in updated.getvalue()
+    assert "M EY K: 1 / 2 (50.00%)" in updated.getvalue()
+
+
+def test_classification_stats_report_after_clear():
+    from io import StringIO
+
+    from speechbrain.utils.metric_stats import ClassificationStats
+
+    stats = ClassificationStats()
+    stats.append(ids=["1"], predictions=["M EY K"], targets=["T EY K"])
+    assert stats.summarize(field="accuracy") == 0.0
+
+    stats.clear()
+    stats.append(ids=["2"], predictions=["B AE D"], targets=["B AE D"])
+    report = StringIO()
+    stats.write_stats(report)
+    assert "Overall Accuracy: 100%" in report.getvalue()
+    assert "B AE D: 1 / 1 (100.00%)" in report.getvalue()
+    assert "T EY K" not in report.getvalue()
