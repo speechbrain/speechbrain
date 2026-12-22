@@ -1304,6 +1304,12 @@ class Brain:
             self.modules[name] = module.to(self.device)
             jit_module_keys.discard(name)
 
+        if jit_module_keys and not hasattr(torch.jit, "script"):
+            raise ValueError(
+                "'jit' or 'jit_module_keys' specified, but this install of "
+                "PyTorch no longer supports TorchScript (removed in 2.16). "
+                "Use 'compile' or 'compile_module_keys' instead."
+            )
         for name in jit_module_keys:
             module = torch.jit.script(self.modules[name])
             self.modules[name] = module.to(self.device)
