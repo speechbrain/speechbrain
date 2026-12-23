@@ -199,6 +199,7 @@ class Pooling2d(nn.Module):
                 self.kernel_size,
                 stride=self.stride,
                 padding=self.padding,
+                dilation=self.dilation,
                 ceil_mode=self.ceil_mode,
             )
 
