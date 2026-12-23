@@ -56,3 +56,19 @@ def test_pooling2d(device):
     assert output[0][1] == 5
 
     assert torch.jit.trace(pool, input)
+
+
+def test_pooling2d_dilation(device):
+    from speechbrain.nnet.pooling import Pooling2d
+
+    input = torch.arange(16, device=device).float().reshape(1, 4, 4)
+
+    # A dilated 2x2 window covers the corners of a 3x3 region
+    pool = Pooling2d("max", (2, 2), dilation=2, stride=1).to(device)
+    output = pool(input)
+    expected = torch.tensor([[[10.0, 11.0], [14.0, 15.0]]], device=device)
+    assert torch.equal(output, expected)
+
+    pool = Pooling2d("max", (2, 2), dilation=(1, 2), stride=1).to(device)
+    output = pool(input)
+    assert output.shape == (1, 3, 2)
