@@ -675,6 +675,12 @@ class Brain:
             # Delete the shuffle flag, since you cannot specify both a sampler and
             # shuffling:
             del loader_kwargs["shuffle"]
+        elif (
+            not self.distributed_launch
+            and loader_kwargs.get("batch_sampler") is not None
+        ):
+            # Let _fit_train pass the epoch to the supplied batch sampler.
+            self.train_sampler = loader_kwargs["batch_sampler"]
 
         # Possibly make a DistributedSampler or a wrapper for some other sampler
         if self.distributed_launch and not isinstance(dataset, IterableDataset):

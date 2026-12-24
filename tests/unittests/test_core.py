@@ -82,3 +82,38 @@ def test_brain(device):
     end_output = brain.compute_forward(inputs, Stage.VALID)
     end_loss = brain.compute_objectives(end_output, targets, Stage.VALID)
     assert end_loss < start_loss
+
+
+def test_dynamic_batch_sampler_set_epoch(device):
+    from unittest.mock import call, patch
+
+    import torch
+
+    from speechbrain.core import Brain
+    from speechbrain.dataio.sampler import DynamicBatchSampler
+
+    class SimpleBrain(Brain):
+        def fit_batch(self, batch):
+            return torch.tensor(0.0)
+
+    data = list(range(8))
+    sampler = DynamicBatchSampler(
+        data,
+        max_batch_length=4,
+        bucket_boundaries=[1],
+        lengths_list=[1] * len(data),
+        shuffle=True,
+        batch_ordering="random",
+    )
+    brain = SimpleBrain(
+        {"model": torch.nn.Linear(1, 1)},
+        lambda params: torch.optim.SGD(params, lr=0.1),
+        run_opts={"device": device},
+    )
+    with patch.object(
+        sampler, "set_epoch", wraps=sampler.set_epoch
+    ) as set_epoch:
+        brain.fit(
+            range(1, 3), data, train_loader_kwargs={"batch_sampler": sampler}
+        )
+        assert set_epoch.call_args_list == [call(1), call(2)]
