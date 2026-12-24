@@ -616,7 +616,7 @@ class Classifier(torch.nn.Module):
         nn.init.xavier_uniform_(self.weight)
 
     def forward(self, x):
-        """Returns the output probabilities over speakers.
+        """Returns the cosine similarity between the input and each class.
 
         Arguments
         ---------
@@ -626,7 +626,8 @@ class Classifier(torch.nn.Module):
         Returns
         -------
         out : torch.Tensor
-            Output probabilities over speakers.
+            Cosine similarities in [-1, 1], one for each class. These are
+            neither probabilities nor log probabilities.
         """
         for layer in self.blocks:
             x = layer(x)
