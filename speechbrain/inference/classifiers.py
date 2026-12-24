@@ -37,6 +37,15 @@ class EncoderClassifier(Pretrained):
     The class can be used either to run only the encoder (encode_batch()) to
     extract embeddings or to run a classification step (classify_batch()).
 
+    The scores returned by the classification methods are the raw outputs of
+    "classifier", so their meaning depends on the model. For instance,
+    ``speechbrain.lobes.models.Xvector.Classifier`` returns log posteriors,
+    while ``speechbrain.lobes.models.ECAPA_TDNN.Classifier`` returns cosine
+    similarities in [-1, 1], which can be positive and do not sum to one after
+    ``exp()``. If the latter was trained with an angular margin loss, an
+    approximation of the posteriors is ``torch.softmax(scale * out_prob, -1)``,
+    where ``scale`` is the one used by the training loss (e.g., 30).
+
     Arguments
     ---------
     See ``Pretrained``
@@ -120,8 +129,12 @@ class EncoderClassifier(Pretrained):
     def classify_batch(self, wavs, wav_lens=None):
         """Performs classification on the top of the encoded features.
 
-        It returns the posterior probabilities, the index and, if the label
-        encoder is specified it also the text label.
+        It returns the classifier scores, the index of the best class and, if
+        the label encoder is specified, also the text label.
+
+        Note that the meaning of the scores depends on the classifier defined
+        in the yaml file. They are log posteriors only if that classifier ends
+        with a log-softmax. See the class documentation for details.
 
         Arguments
         ---------
@@ -137,9 +150,9 @@ class EncoderClassifier(Pretrained):
         Returns
         -------
         out_prob
-            The log posterior probabilities of each class ([batch, N_class])
+            The classifier scores of each class ([batch, N_class])
         score:
-            It is the value of the log-posterior for the best class ([batch,])
+            The classifier score of the best class ([batch,])
         index
             The indexes of the best class ([batch,])
         text_lab:
@@ -165,9 +178,9 @@ class EncoderClassifier(Pretrained):
         Returns
         -------
         out_prob : torch.Tensor
-            The log posterior probabilities of each class ([batch, N_class])
+            The classifier scores of each class ([batch, N_class])
         score : torch.Tensor
-            It is the value of the log-posterior for the best class ([batch,])
+            The classifier score of the best class ([batch,])
         index : torch.Tensor
             The indexes of the best class ([batch,])
         text_lab : list of str
@@ -202,6 +215,10 @@ class AudioClassifier(Pretrained):
     The class can be used either to run only the encoder (encode_batch()) to
     extract embeddings or to run a classification step (classify_batch()).
 
+    The scores returned by the classification methods are the raw outputs of
+    "classifier", so their meaning depends on the model. See
+    :class:`~EncoderClassifier` for examples.
+
     Arguments
     ---------
     See ``Pretrained``.
@@ -224,8 +241,12 @@ class AudioClassifier(Pretrained):
     def classify_batch(self, wavs, wav_lens=None):
         """Performs classification on the top of the encoded features.
 
-        It returns the posterior probabilities, the index and, if the label
-        encoder is specified it also the text label.
+        It returns the classifier scores, the index of the best class and, if
+        the label encoder is specified, also the text label.
+
+        Note that the meaning of the scores depends on the classifier defined
+        in the yaml file. They are log posteriors only if that classifier ends
+        with a log-softmax. See the class documentation for details.
 
         Arguments
         ---------
@@ -241,9 +262,9 @@ class AudioClassifier(Pretrained):
         Returns
         -------
         out_prob : torch.Tensor
-            The log posterior probabilities of each class ([batch, N_class])
+            The classifier scores of each class ([batch, N_class])
         score : torch.Tensor
-            It is the value of the log-posterior for the best class ([batch,])
+            The classifier score of the best class ([batch,])
         index : torch.Tensor
             The indexes of the best class ([batch,])
         text_lab : list of str
@@ -284,9 +305,9 @@ class AudioClassifier(Pretrained):
         Returns
         -------
         out_prob
-            The log posterior probabilities of each class ([batch, N_class])
+            The classifier scores of each class ([batch, N_class])
         score:
-            It is the value of the log-posterior for the best class ([batch,])
+            The classifier score of the best class ([batch,])
         index
             The indexes of the best class ([batch,])
         text_lab:
