@@ -40,7 +40,6 @@ import math
 from typing import Optional, Tuple, Union
 
 import torch
-from torch.distributed import ReduceOp
 
 from speechbrain.utils.checkpoints import (
     mark_as_loader,
@@ -48,7 +47,10 @@ from speechbrain.utils.checkpoints import (
     mark_as_transfer,
     register_checkpoint_hooks,
 )
-from speechbrain.utils.distributed import ddp_all_reduce
+from speechbrain.utils.distributed import (
+    ddp_all_reduce,
+    is_distributed_initialized,
+)
 from speechbrain.utils.filter_analysis import FilterProperties
 from speechbrain.utils.logger import get_logger
 
@@ -1170,6 +1172,12 @@ def combine_gaussian_statistics_distributed(
         The combined variance, relative to the new mean.
     """
     # This is the DDP version of combine_gaussian_statistics above.
+    if not is_distributed_initialized():
+        # Nothing to combine. `ReduceOp` below is only defined when torch is
+        # built with distributed support.
+        return statistics
+
+    ReduceOp = torch.distributed.ReduceOp
     local_count, local_mean, local_variance = statistics
     global_count = ddp_all_reduce(
         torch.tensor(local_count, device=local_mean.device), ReduceOp.SUM
