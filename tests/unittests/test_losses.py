@@ -12,6 +12,38 @@ def test_nll(device):
     assert torch.all(torch.eq(out_cost, 0))
 
 
+def test_nll_sum_with_label_smoothing(device):
+    from speechbrain.nnet.losses import nll_loss
+
+    logits = torch.tensor(
+        [
+            [[1.0, -1.0, 0.0], [0.0, 2.0, 1.0]],
+            [[2.0, 1.0, 0.0], [8.0, -8.0, 0.0]],
+        ],
+        device=device,
+        requires_grad=True,
+    )
+    targets = torch.tensor([[0, 1], [2, 1]], device=device)
+    lengths = torch.tensor([1.0, 0.5], device=device)
+    loss = nll_loss(
+        logits.log_softmax(-1),
+        targets,
+        lengths,
+        label_smoothing=0.2,
+        reduction="sum",
+    )
+
+    valid = torch.tensor([[True, True], [True, False]], device=device)
+    expected = torch.nn.functional.cross_entropy(
+        logits[valid], targets[valid], label_smoothing=0.2, reduction="sum"
+    )
+    torch.testing.assert_close(loss, expected)
+    torch.testing.assert_close(
+        torch.autograd.grad(loss, logits)[0],
+        torch.autograd.grad(expected, logits)[0],
+    )
+
+
 def test_mse(device):
     from speechbrain.nnet.losses import mse_loss
 
@@ -24,6 +56,17 @@ def test_mse(device):
     predictions = torch.zeros(4, 10, 8, device=device)
     out_cost = mse_loss(predictions, targets, lengths)
     assert torch.all(torch.eq(out_cost, 1))
+
+
+def test_mse_sum(device):
+    from speechbrain.nnet.losses import mse_loss
+
+    predictions = torch.tensor([[1.0, 2.0], [3.0, 4.0]], device=device)
+    lengths = torch.tensor([1.0, 0.5], device=device)
+    loss = mse_loss(
+        predictions, torch.zeros_like(predictions), lengths, reduction="sum"
+    )
+    torch.testing.assert_close(loss, torch.tensor(14.0, device=device))
 
 
 def test_l1(device):
