@@ -498,7 +498,8 @@ def bce_loss(
     allowed_len_diff : int
         Length difference that will be tolerated before raising an exception.
     label_smoothing : float
-        The amount of smoothing to apply to labels (default 0.0, no smoothing)
+        Interpolate each binary target toward 0.5 by this fraction
+        (default 0.0, no smoothing).
 
     Returns
     -------
@@ -529,6 +530,10 @@ def bce_loss(
     if weight is not None and weight.dim() == 1:
         weight = weight.unsqueeze(-1)
 
+    targets = targets.float()
+    if label_smoothing:
+        targets = (1 - label_smoothing) * targets + label_smoothing / 2
+
     # Pass the loss function but apply reduction="none" first
     loss = functools.partial(
         torch.nn.functional.binary_cross_entropy_with_logits,
@@ -539,9 +544,8 @@ def bce_loss(
     return compute_masked_loss(
         loss,
         inputs,
-        targets.float(),
+        targets,
         length,
-        label_smoothing=label_smoothing,
         reduction=reduction,
     )
 

@@ -70,10 +70,33 @@ def test_bce_loss(device):
         torch.exp(out_cost), torch.tensor(2.0, device=device).sqrt()
     )
 
-    # Try with smoothing
+    # At zero logits, both classes have probability 0.5 for any target.
     out_cost = bce_loss(predictions, targets, label_smoothing=0.5)
-    assert torch.allclose(
-        torch.exp(out_cost), torch.tensor(2.0, device=device).sqrt()
+    assert torch.allclose(torch.exp(out_cost), torch.tensor(2.0, device=device))
+
+
+def test_bce_label_smoothing(device):
+    from speechbrain.nnet.losses import bce_loss
+
+    logits = torch.tensor(
+        [[10.0, -10.0], [1.0, 30.0]], device=device, requires_grad=True
+    )
+    targets = torch.tensor([[1, 0], [1, 0]], device=device)
+    lengths = torch.tensor([1.0, 0.5], device=device)
+    loss = bce_loss(logits, targets, lengths, label_smoothing=0.1)
+
+    # A binary logit z is equivalent to two class logits [0, z].
+    valid = torch.tensor([[True, True], [True, False]], device=device)
+    scores = logits[valid]
+    expected = torch.nn.functional.cross_entropy(
+        torch.stack([torch.zeros_like(scores), scores], dim=-1),
+        targets[valid],
+        label_smoothing=0.1,
+    )
+    torch.testing.assert_close(loss, expected)
+    torch.testing.assert_close(
+        torch.autograd.grad(loss, logits)[0],
+        torch.autograd.grad(expected, logits)[0],
     )
 
 
