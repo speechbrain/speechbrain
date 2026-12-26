@@ -794,9 +794,9 @@ def compute_masked_loss(
         These are useful for loss functions that whose output does not
         match the shape of the targets
     reduction : str
-        One of 'mean', 'batch', 'batchmean', 'none' where 'mean' returns a
-        single value and 'batch' returns one per item in the batch and
-        'batchmean' is sum / batch_size and 'none' returns all.
+        'mean' and 'sum' average or sum the unmasked losses, respectively.
+        'batch' returns one mean per batch item, 'batchmean' divides the sum
+        by the batch size, and 'none' returns all masked losses.
 
     Returns
     -------
@@ -933,9 +933,9 @@ def reduce_loss(
     mask : torch.Tensor
         Mask to apply before computing loss.
     reduction : str
-        One of 'mean', 'batch', 'batchmean', 'none' where 'mean' returns a
-        single value and 'batch' returns one per item in the batch and
-        'batchmean' is sum / batch_size and 'none' returns all.
+        'mean' and 'sum' average or sum the unmasked losses, respectively.
+        'batch' returns one mean per batch item, 'batchmean' divides the sum
+        by the batch size, and 'none' returns all masked losses.
     label_smoothing: float
         The proportion of label smoothing. Should only be used for NLL loss.
         Ref: Regularizing Neural Networks by Penalizing Confident Output
@@ -952,6 +952,8 @@ def reduce_loss(
     N = loss.size(0)
     if reduction == "mean":
         loss = loss.sum() / torch.sum(mask)
+    elif reduction == "sum":
+        loss = loss.sum()
     elif reduction == "batchmean":
         loss = loss.sum() / N
     elif reduction == "batch":
@@ -963,6 +965,8 @@ def reduce_loss(
         loss_reg = torch.mean(predictions, dim=1) * mask
         if reduction == "mean":
             loss_reg = torch.sum(loss_reg) / torch.sum(mask)
+        elif reduction == "sum":
+            loss_reg = loss_reg.sum()
         elif reduction == "batchmean":
             loss_reg = torch.sum(loss_reg) / targets.shape[0]
         elif reduction == "batch":
