@@ -516,6 +516,18 @@ def test_combine_gaussian_statistics_distributed(tmpdir, sizes, dimensions):
     )
 
 
+def test_combine_gaussian_statistics_without_distributed(monkeypatch):
+    """`ReduceOp` does not exist when torch is built without distributed."""
+    monkeypatch.delattr(torch.distributed, "ReduceOp", raising=False)
+    mean, variance = torch.randn(4), torch.rand(4)
+
+    result = combine_gaussian_statistics_distributed((3, mean, variance))
+
+    assert result[0] == 3
+    assert torch.equal(result[1], mean)
+    assert torch.equal(result[2], variance)
+
+
 def parallel_mean_var_update(rank, world_size, tmpdir, random_seed):
     """Test that the mean_var_norm works in ddp."""
 
