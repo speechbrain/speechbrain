@@ -128,3 +128,27 @@ def test_features_multimic(device):
     output_ch2 = compute_fbanks(inputs_ch2)
     output_ch2 = output_ch2[..., 0]
     assert torch.sum(output - output_ch2) < 5e-05
+
+
+def test_spectral_magnitude_multimic(device):
+    from speechbrain.processing.features import spectral_magnitude
+
+    # Real and imaginary components of three microphones in one frequency bin.
+    stft = torch.tensor(
+        [[[[[3.0, 5.0, 8.0], [4.0, 12.0, 15.0]]]]], device=device
+    )
+    expected = torch.tensor([[[[5.0, 13.0, 17.0]]]], device=device)
+    torch.testing.assert_close(spectral_magnitude(stft, power=0.5), expected)
+
+
+def test_multimic_feature_extraction(device):
+    from speechbrain.lobes.features import MFCC, Fbank
+
+    # With two microphones, reducing the wrong axis preserves the shape.
+    wav = torch.zeros(2, 1600, 2, device=device)
+    wav[0, 240, 0] = 1.0
+    wav[1, 960, 1] = 0.5
+    for extractor in (Fbank(), MFCC()):
+        extractor = extractor.to(device)
+        expected = torch.stack([extractor(ch) for ch in wav.unbind(-1)], -1)
+        torch.testing.assert_close(extractor(wav), expected)
