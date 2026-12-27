@@ -703,6 +703,7 @@ def wer_details_by_speaker(details_by_utterance, utt2spk):
             if dets["num_edits"] > 0:
                 utt_stats.update({"num_erroneous_sents": 1})
         spk_dets.update(utt_stats)
+        spk_dets["num_ref_sents"] += 1
     # We will in the end return a list of normal dicts
     # We want the output to be sortable
     details_by_speaker_dicts = []
