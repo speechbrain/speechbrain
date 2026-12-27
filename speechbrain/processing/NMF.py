@@ -69,7 +69,7 @@ def NMF_separate_spectra(Whats, Xmix):
     W1, W2 = Whats
 
     nmixtures = Xmix.shape[0]
-    Xmix = Xmix.permute(0, 2, 1).reshape(-1, Xmix.size(-1)).t()
+    Xmix = Xmix.reshape(-1, Xmix.size(-1)).t()
     n = Xmix.shape[1]
     eps = 1e-20
 
@@ -156,7 +156,7 @@ def reconstruct_results(
     )
 
     phase_mix = spectral_phase(X_stft)
-    mag_mix = spectral_magnitude(X_stft, power=2)
+    mag_mix = spectral_magnitude(X_stft, power=0.5)
 
     x1hats, x2hats = [], []
     eps = 1e-25
