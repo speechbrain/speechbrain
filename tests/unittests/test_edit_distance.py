@@ -60,3 +60,20 @@ def test_count_ops():
     assert count_ops(table)["insertions"] == 0
     assert count_ops(table)["deletions"] == 0
     assert count_ops(table)["substitutions"] == 1
+
+
+def test_wer_details_by_speaker_counts_all_reference_utterances():
+    from speechbrain.utils.edit_distance import (
+        wer_details_by_speaker,
+        wer_details_by_utterance,
+    )
+
+    refs = {"u1": ["one"], "u2": ["two"], "u3": ["three"]}
+    hyps = {"u1": ["one"], "u3": ["three"]}
+    rows = wer_details_by_utterance(refs, hyps, scoring_mode="present")
+    stats = wer_details_by_speaker(rows, {"u1": "A", "u2": "A", "u3": "B"})
+
+    assert {row["speaker"]: row["num_ref_sents"] for row in stats} == {
+        "A": 2,
+        "B": 1,
+    }
