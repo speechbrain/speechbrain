@@ -346,7 +346,9 @@ def spectral_magnitude(
     Arguments
     ---------
     stft : torch.Tensor
-        A tensor, output from the stft function.
+        STFT output of shape (batch, time, frequency, 2) or
+        (batch, time, frequency, 2, channels). The dimension of size 2
+        holds the real and imaginary parts.
     power : int
         What power to use in computing the magnitude.
         Use power=1 for the power spectrogram.
@@ -359,6 +361,7 @@ def spectral_magnitude(
     Returns
     -------
     spectr : torch.Tensor
+        The input shape with the real and imaginary dimension removed.
 
     Example
     -------
@@ -366,7 +369,8 @@ def spectral_magnitude(
     >>> spectral_magnitude(a, power=0.5)
     tensor([5.])
     """
-    spectr = stft.pow(2).sum(-1)
+    complex_dim = -2 if stft.dim() == 5 else -1
+    spectr = stft.pow(2).sum(complex_dim)
 
     # Add eps avoids NaN when spectr is zero
     if power < 1:
@@ -768,7 +772,7 @@ class DCT(torch.nn.Module):
     Arguments
     ---------
     input_size : int
-        Expected size of the last dimension in the input.
+        Number of input features per channel.
     n_out : int
         Number of output coefficients.
     ortho_norm : bool
@@ -812,26 +816,23 @@ class DCT(torch.nn.Module):
         Arguments
         ---------
         x : torch.Tensor
-            A batch of tensors to transform, usually fbank features.
+            Filterbank features of shape (batch, time, features) or
+            (batch, time, features, channels).
 
         Returns
         -------
         dct : torch.Tensor
         """
-        # Managing multi-channels case
         input_shape = x.shape
         if len(input_shape) == 4:
-            x = x.reshape(x.shape[0] * x.shape[3], x.shape[1], x.shape[2])
+            x = x.movedim(-1, 1).flatten(0, 1)
 
-        # apply the DCT transform
         dct = torch.matmul(x, self.dct_mat.to(x.device))
 
-        # Reshape in the case of multi-channels
         if len(input_shape) == 4:
-            dct = dct.reshape(
-                input_shape[0], dct.shape[1], dct.shape[2], input_shape[3]
+            dct = dct.unflatten(0, (input_shape[0], input_shape[3])).movedim(
+                1, -1
             )
-
         return dct
 
 
@@ -953,12 +954,14 @@ class ContextWindow(torch.nn.Module):
         Arguments
         ---------
         x : torch.Tensor
-            A batch of tensors.
+            Features of shape (batch, time, features) or
+            (batch, time, features, channels).
 
         Returns
         -------
         cw_x : torch.Tensor
-            The context-enriched tensor
+            Features with the surrounding frames stacked along the feature
+            dimension independently for each channel.
         """
         x = x.transpose(1, 2)
 
@@ -970,10 +973,10 @@ class ContextWindow(torch.nn.Module):
                 .unsqueeze(1)
             )
 
-        # Managing multi-channel case
+        # Apply the temporal convolution independently to each channel.
         or_shape = x.shape
         if len(or_shape) == 4:
-            x = x.reshape(or_shape[0] * or_shape[2], or_shape[1], or_shape[3])
+            x = x.movedim(-1, 1).flatten(0, 1)
 
         # Compute context (using the estimated convolutional kernel)
         cw_x = torch.nn.functional.conv1d(
@@ -985,9 +988,7 @@ class ContextWindow(torch.nn.Module):
 
         # Retrieving the original dimensionality (for multi-channel case)
         if len(or_shape) == 4:
-            cw_x = cw_x.reshape(
-                or_shape[0], cw_x.shape[1], or_shape[2], cw_x.shape[-1]
-            )
+            cw_x = cw_x.unflatten(0, (or_shape[0], or_shape[3])).movedim(1, -1)
 
         cw_x = cw_x.transpose(1, 2)
 
