@@ -30,7 +30,7 @@ cd recipes/<dataset>/<task>/
 torchrun --standalone --nproc_per_node=4 experiment.py hyperparams.yaml
 ```
 
-... where `nproc_per_node` is the the number of processes to spawn/GPUs to use.
+... where `nproc_per_node` is the number of processes to spawn/GPUs to use.
 
 ### Multi-node setup
 
