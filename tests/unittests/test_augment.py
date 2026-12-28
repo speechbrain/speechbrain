@@ -179,6 +179,30 @@ def test_drop_chunk(device):
     assert drop_amplitude.allclose(orig_amplitude, atol=1e-2)
 
 
+def test_drop_chunk_short_utterances(device):
+    from speechbrain.augment.time_domain import DropChunk
+
+    waveforms = torch.ones(2, 8, device=device)
+    waveforms[0, 4:] = 0
+    lengths = torch.tensor([0.5, 1.0], device=device)
+    dropper = DropChunk(
+        drop_length_low=12,
+        drop_length_high=12,
+        drop_count_low=1,
+        drop_count_high=1,
+        noise_factor=1.0,
+    ).to(device)
+    noisy = dropper(waveforms, lengths)
+    assert torch.equal(noisy[0, 4:], waveforms[0, 4:])
+    assert not torch.equal(noisy[1], waveforms[1])
+
+    dropper.noise_factor = 0.0
+    dropper.drop_start = 4
+    dropped = dropper(waveforms, lengths)
+    assert torch.equal(dropped[:, :4], waveforms[:, :4])
+    assert torch.count_nonzero(dropped[:, 4:]) == 0
+
+
 def test_fast_drop_chunk():
     from speechbrain.augment.time_domain import FastDropChunk
 

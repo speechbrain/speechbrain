@@ -845,15 +845,22 @@ class DropChunk(torch.nn.Module):
             )
 
             # Compute range of starting locations
+            num_samples = int(lengths[i])
             start_min = self.drop_start
             if start_min < 0:
-                start_min += lengths[i]
-            start_max = self.drop_end
-            if start_max is None:
-                start_max = lengths[i]
-            if start_max < 0:
-                start_max += lengths[i]
-            start_max = max(0, start_max - length.max())
+                start_min = max(0, start_min + num_samples)
+            end_max = self.drop_end
+            if end_max is None:
+                end_max = num_samples
+            elif end_max < 0:
+                end_max += num_samples
+            end_max = min(end_max, num_samples)
+            if start_min >= end_max:
+                continue
+
+            # A short utterance may have less room than the sampled chunk.
+            length.clamp_(max=end_max - start_min)
+            start_max = end_max - length.max()
 
             # Pick starting locations
             start = torch.randint(
