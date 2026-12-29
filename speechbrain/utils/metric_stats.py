@@ -8,6 +8,7 @@ Authors:
  * Sahar Ghannay 2021
 """
 
+from collections import Counter
 from typing import Callable, Optional
 
 import torch
@@ -1097,10 +1098,12 @@ class ClassificationStats(MetricStats):
         confusion_matrix = torch.zeros(
             len(self._available_keys), len(self._available_predictions)
         )
-        for key, prediction in self._get_confusion_entries():
+        # Count on the input labels first, then write each occupied cell once.
+        counts = Counter(self._get_confusion_entries())
+        for (key, prediction), count in counts.items():
             key_idx = self._keys_lookup[key]
             prediction_idx = self._predictions_lookup[prediction]
-            confusion_matrix[key_idx, prediction_idx] += 1
+            confusion_matrix[key_idx, prediction_idx] = count
         return confusion_matrix
 
     def _compute_classwise_stats(self, confusion_matrix):
@@ -1154,7 +1157,6 @@ class ClassificationStats(MetricStats):
             )
         else:
             result = zip(self.targets, self.predictions)
-        result = list(result)
         return result
 
     def _index_lookup(self, items):
