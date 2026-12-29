@@ -60,3 +60,37 @@ def test_count_ops():
     assert count_ops(table)["insertions"] == 0
     assert count_ops(table)["deletions"] == 0
     assert count_ops(table)["substitutions"] == 1
+
+
+def test_wer_batch_with_repeated_ids():
+    from speechbrain.utils.edit_distance import (
+        wer_details_for_batch,
+        wer_summary,
+    )
+
+    details = wer_details_for_batch(
+        ["utt", "utt"], [["a"], ["b"]], [["x"], ["b"]], compute_alignments=True
+    )
+    assert [d["key"] for d in details] == ["utt", "utt"]
+    assert [d["alignment"] for d in details] == [[("S", 0, 0)], [("=", 0, 0)]]
+    assert wer_summary(details)["WER"] == 50.0
+
+
+def test_wer_batch_with_tensor_ids():
+    import torch
+
+    from speechbrain.utils.edit_distance import wer_details_for_batch
+
+    ids = torch.tensor([4, 2])
+    details = wer_details_for_batch(ids, [["a"], ["b"]], [["a"], []])
+    assert torch.equal(torch.stack([d["key"] for d in details]), ids)
+    assert [d["deletions"] for d in details] == [0, 1]
+
+
+def test_wer_batch_with_missing_hypothesis():
+    import pytest
+
+    from speechbrain.utils.edit_distance import wer_details_for_batch
+
+    with pytest.raises(KeyError, match="missing in hypothesis"):
+        wer_details_for_batch(["utt", "utt"], [["a"], ["b"]], [["a"]])
