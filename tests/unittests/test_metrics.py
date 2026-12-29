@@ -240,6 +240,26 @@ def test_categorized_classification_stats():
     assert pytest.approx(classwise_accuracy["C2", "B"]) == 0.0
 
 
+def test_classification_stats_repeated_category_pairs():
+    from speechbrain.utils.metric_stats import ClassificationStats
+
+    stats = ClassificationStats()
+    for batch in range(3):
+        stats.append(
+            ids=[f"{batch}-{i}" for i in range(4)],
+            predictions=["a", "a", "b", "a"],
+            targets=["a", "a", "c", "a"],
+            categories=["one", "one", "one", "two"],
+        )
+
+    summary = stats.summarize()
+    assert summary["keys"] == [("one", "a"), ("one", "c"), ("two", "a")]
+    assert summary["predictions"] == ["a", "b"]
+    assert summary["confusion_matrix"].tolist() == [[6, 0], [0, 3], [3, 0]]
+    assert summary["classwise_correct"][("one", "c")] == 0
+    assert summary["accuracy"] == 0.75
+
+
 def test_classification_stats_report():
     from io import StringIO
 
