@@ -364,11 +364,6 @@ def count_ops(table):
     return edits
 
 
-def _batch_to_dict_format(ids, seqs):
-    # Used by wer_details_for_batch
-    return dict(zip(ids, seqs))
-
-
 def wer_details_for_batch(
     ids,
     refs,
@@ -385,7 +380,7 @@ def wer_details_for_batch(
     Arguments
     ---------
     ids : list, torch.tensor
-        Utterance ids for the batch.
+        Utterance ids for the batch. Repeated ids are scored separately.
     refs : list, torch.tensor
         Reference sequences.
     hyps : list, torch.tensor
@@ -415,15 +410,20 @@ def wer_details_for_batch(
     ... )
     utt1 : 33.33
     """
-    refs = _batch_to_dict_format(ids, refs)
-    hyps = _batch_to_dict_format(ids, hyps)
-    return wer_details_by_utterance(
-        refs,
-        hyps,
+    # Score by position. Repeated IDs otherwise overwrite earlier utterances,
+    # and iterating a tensor twice produces different dictionary keys.
+    ids = list(ids)
+    positions = range(len(ids))
+    details = wer_details_by_utterance(
+        dict(zip(positions, refs)),
+        dict(zip(positions, hyps)),
         compute_alignments=compute_alignments,
         scoring_mode="strict",
         equality_comparator=equality_comparator,
     )
+    for detail in details:
+        detail["key"] = ids[detail["key"]]
+    return details
 
 
 def wer_details_by_utterance(
@@ -520,7 +520,7 @@ def wer_details_by_utterance(
         elif scoring_mode == "strict":
             raise KeyError(
                 "Key "
-                + key
+                + str(key)
                 + " in reference but missing in hypothesis and strict mode on."
             )
         else:
