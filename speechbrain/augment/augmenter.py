@@ -236,7 +236,6 @@ class Augmenter(torch.nn.Module):
         next_lengths = lengths
         output = []
         output_lengths = []
-        out_lengths = lengths
         for k, augment_name in enumerate(selected_augmentations):
             augment_fun = self.augmentations[augment_name]
 
@@ -248,6 +247,13 @@ class Augmenter(torch.nn.Module):
                 idx_start = idx_startstop[k]
                 idx_stop = idx_startstop[k + 1]
                 idx = idx[idx_start:idx_stop]
+
+                # Nothing to do when there are more augmentations than examples
+                if len(idx) == 0:
+                    continue
+
+            # Lengths are unchanged unless the augmentation returns new ones
+            out_lengths = next_lengths[idx]
 
             # Check input arguments
             if self.require_lengths[augment_name]:
@@ -269,7 +275,7 @@ class Augmenter(torch.nn.Module):
             # Manage sequential or parallel augmentation
             if not self.parallel_augment:
                 next_input = out
-                next_lengths = out_lengths[idx]
+                next_lengths = out_lengths
             else:
                 output.append(out)
                 output_lengths.append(out_lengths)
@@ -354,6 +360,9 @@ class Augmenter(torch.nn.Module):
 
         # Select the augmentations to apply
         selected_augmentations = augmentations_lst[0 : self.N_augment]
+
+        # There may be fewer enabled augmentations than requested
+        self.N_augment = len(selected_augmentations)
 
         # Select the portion of the input to augment and update lengths accordingly.
         x = x[self.augment_start_index : self.augment_end_index_batch]
@@ -519,7 +528,8 @@ class Augmenter(torch.nn.Module):
             self.augment_start_index : self.augment_end_index_batch
         ]
 
-        if self.parallel_augment:
+        # With a fixed batch size, each example is augmented only once
+        if self.parallel_augment and not self.parallel_augment_fixed_bs:
             selected_labels = torch.cat(
                 [selected_labels] * self.N_augment, dim=0
             )
