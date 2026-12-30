@@ -722,3 +722,67 @@ def test_augment_pipeline():
         signal, lengths=torch.tensor([0.2, 0.5, 0.7, 1.0])
     )
     assert torch.equal(output_signal, signal)
+
+
+def test_augment_parallel_counts():
+    from speechbrain.augment.augmenter import Augmenter
+    from speechbrain.augment.freq_domain import RandomShift
+
+    class Scale(torch.nn.Module):
+        def __init__(self, factor):
+            super().__init__()
+            self.factor = factor
+
+        def forward(self, x):
+            assert len(x) > 0
+            return x * self.factor
+
+    signal = torch.arange(1.0, 5.0).unsqueeze(1).repeat(1, 100)
+    lengths = torch.tensor([0.2, 0.5, 0.7, 1.0])
+    labels = torch.arange(1, 5)
+
+    # The batch is split between the augmentations
+    augment = Augmenter(
+        parallel_augment=True,
+        parallel_augment_fixed_bs=True,
+        concat_original=True,
+        min_augmentations=2,
+        repeat_augment=2,
+        augmentations=[Scale(10), Scale(100)],
+    )
+    output, output_lengths = augment(signal, lengths)
+    expected = [1, 2, 3, 4] + [10, 20, 300, 400] * 2
+    assert output[:, 0].tolist() == expected
+    assert torch.equal(output_lengths, lengths.repeat(3))
+    assert torch.equal(augment.replicate_labels(labels), labels.repeat(3))
+
+    # Fewer examples than augmentations
+    output, output_lengths = augment(signal[:1], lengths[:1])
+    assert output[:, 0].tolist() == [1, 100, 100]
+    assert torch.equal(output_lengths, lengths[:1].repeat(3))
+    assert torch.equal(
+        augment.replicate_labels(labels[:1]), labels[:1].repeat(3)
+    )
+
+    # Disabled augmentations do not replicate the labels
+    augment = Augmenter(
+        parallel_augment=True,
+        concat_original=True,
+        min_augmentations=3,
+        augmentations=[Scale(10), Scale(100), Scale(1000)],
+        enable_augmentations=[True, False, True],
+    )
+    output, output_lengths = augment(signal, lengths)
+    assert len(output) == 12
+    assert torch.equal(output_lengths, lengths.repeat(3))
+    assert torch.equal(augment.replicate_labels(labels), labels.repeat(3))
+
+    # Lengths changed by one augmentation do not leak into the next one
+    augment = Augmenter(
+        parallel_augment=True,
+        min_augmentations=2,
+        augmentations=[RandomShift(min_shift=10, max_shift=10), Scale(10)],
+    )
+    _, output_lengths = augment(signal, lengths)
+    shifted_lengths = torch.tensor([0.3, 0.6, 0.8, 1.0])
+    assert torch.allclose(output_lengths, torch.cat([shifted_lengths, lengths]))
