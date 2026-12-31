@@ -428,7 +428,7 @@ class ProgressSampleLogger:
         format = self.formats.get(key, self.DEFAULT_FORMAT)
         format_def = self.format_defs.get(format)
         if format_def is None:
-            raise ValueError("Unsupported format {format}")
+            raise ValueError(f"Unsupported format {format}")
         file_name = f"{key}.{format_def['extension']}"
         effective_file_name = os.path.join(target_path, file_name)
         saver = format_def.get("saver")
