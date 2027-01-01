@@ -2,7 +2,7 @@
 
 This folder contains the scripts to train a BEST-RQ model using LibriSpeech. It can be adapted to any dataset as long as you provide the csv or json files. No other adaptation will be required apart from controlling the sequence length and Dynamic Batching arguments to avoid out of memory issues.
 
-More information on the architecture can be found in [the original paper](https://arxiv.org/pdf/2202.01855.).
+More information on the architecture can be found in [the original paper](https://arxiv.org/pdf/2202.01855).
 
 # Go !
 Simply type:
