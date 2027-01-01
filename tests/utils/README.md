@@ -12,7 +12,7 @@ https://github.com/speechbrain/speechbrain/tree/hf-interface-testing/updates_pre
 which contains folders identical to the model names uploaded to HuggingFace:<br/>
 https://huggingface.co/speechbrain
 
-e.g. [hf-interface-testing/updates_pretrained_models/asr-wav2vec2-librispeech](https://github.com/speechbrain/speechbrain/tree/hf-interface-testing/updates_pretrained_models/asr-wav2vec2-librispeech) outlines testing of the pretrained model for [speechbrain/asr-wav2vec2-librispeech](https://huggingface.co/speechbrain/asr-wav2vec2-librispeech) and the folders can contain:
+e.g. hf-interface-testing/updates_pretrained_models/asr-wav2vec2-librispeech outlines testing of the pretrained model for [speechbrain/asr-wav2vec2-librispeech](https://huggingface.co/speechbrain/asr-wav2vec2-librispeech) and the folders can contain:
 * `test.yaml` - test definition w/ integrated code [**mandatory**]
 * `hyperparams.yaml` - the standing (or updated) specification [**mandatory**]
 * `custom_interface.py` - the standing (or updated) custom interface [optional]
@@ -26,13 +26,13 @@ https://github.com/speechbrain/speechbrain/pull/1801
 _Note: to update files relevant to the testing as an operation, like `test.yaml`, please create and manage separate PRs for this. Their nature as a PR is of a different kind (not the change of a pretrained model itself)._
 
 Depending on the testing need, `test.yaml` grows - some examples
-1. [ssl-wav2vec2-base-librispeech/test.yaml](https://github.com/speechbrain/speechbrain/blob/hf-interface-testing/updates_pretrained_models/ssl-wav2vec2-base-librispeech/test.yaml) - the play between test sample, interface class, and batch function is handled via HF testing in `tests/utils`
+1. ssl-wav2vec2-base-librispeech/test.yaml - the play between test sample, interface class, and batch function is handled via HF testing in `tests/utils`
    ```yaml
    sample: example.wav # test audio provided via HF repo
    cls: WaveformEncoder # existing speechbrain.inference class
    fnx: encode_batch # it's batch-wise function after audio loading
    ```
-2. [asr-wav2vec2-librispeech/test.yaml](https://github.com/speechbrain/speechbrain/blob/hf-interface-testing/updates_pretrained_models/asr-wav2vec2-librispeech/test.yaml) - testing single example & against a dataset test partition
+2. asr-wav2vec2-librispeech/test.yaml - testing single example & against a dataset test partition
    ```yaml
    sample: example.wav # as above
    cls: EncoderASR # as above
@@ -70,7 +70,7 @@ Depending on the testing need, `test.yaml` grows - some examples
    targeted: "[wrd.split(' ') for wrd in batch.wrd]" # what of the batch ground-of-truth to use to compute metrics
    to_stats: ids, predicted, targeted # what the metric computation needs from each batch
    ```
-3. [emotion-recognition-wav2vec2-IEMOCAP/test.yaml](https://github.com/speechbrain/speechbrain/blob/hf-interface-testing/updates_pretrained_models/emotion-recognition-wav2vec2-IEMOCAP/test.yaml) - custom interfaces
+3. emotion-recognition-wav2vec2-IEMOCAP/test.yaml - custom interfaces
    ```yaml
    sample: anger.wav # as above
    cls: CustomEncoderWav2vec2Classifier # => name of custom class provided through custom interface
